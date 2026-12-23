@@ -173,21 +173,38 @@ function Arrow({ d, delay = 0 }: { d: string; delay?: number }) {
 
 
 // ── Upload Step ─────────────────────────────────────────────────────────────
-function UploadStep({ onUpload }: { onUpload: (file:File) => void }) {
+function UploadStep({
+  onUpload,
+}: {
+  onUpload: (file: File) => Promise<void>;
+}){
   const [dragOver, setDragOver] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setDragOver(false);
-    const f = e.dataTransfer.files[0];
-    if (f) onUpload(f);
-  };
+  const handleUpload = async (file: File) => {
+  try {
+    const id = await onUpload(file);
 
-  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (f) onUpload(f);
-  };
+    console.log("Document ID:", id);
+  } catch (error) {
+    console.error("Upload failed:", error);
+  }
+};
+
+ const handleDrop = (e: React.DragEvent) => {
+  e.preventDefault();
+  setDragOver(false);
+
+  const f = e.dataTransfer.files[0];
+
+  if (f) handleUpload(f);
+};
+
+const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const f = e.target.files?.[0];
+
+  if (f) handleUpload(f);
+};
 
   return (
     <div className="flex flex-col items-center gap-6 w-full">
@@ -219,7 +236,7 @@ function UploadStep({ onUpload }: { onUpload: (file:File) => void }) {
             <p className="text-[10px] mt-0.5" style={{ color: "#7dd3fc" }}>or click to browse</p>
           </div>
           <p className="mono text-[10px] tracking-widest uppercase" style={{ color: "#7dd3fc" }}>Upload Area.</p>
-          <input ref={inputRef} type="file" className="hidden" onChange={handleFile} accept=".pdf,.doc,.docx,.txt,.csv"/>
+          <input ref={inputRef} type="file" className="hidden" onChange={handleFile} accept=".pdf"/>
         </div>
 
         {/* Floating PDF */}
@@ -448,6 +465,7 @@ export default function App() {
   const [chatInput, setChatInput] = useState("");
   const [replyIdx, setReplyIdx] = useState(0);
   const [processingDone, setProcessingDone] = useState(false);
+  const [documentId, setDocumentId] = useState<string | null>(null);
 
   const handleUpload = useCallback(async(file : File) => {
 
@@ -456,13 +474,13 @@ export default function App() {
         setStep("processing")
         const formData = new FormData()
         formData.append("file",file)
-
+        console.log("ENV URL:", import.meta.env.VITE_API_URL);
         const response = await axios.post(
           `${import.meta.env.VITE_API_URL}/upload_file`,
           formData
         )
         console.log(response.data)
-
+        setDocumentId(response.data.document_id);
         setProcessingDone(true)
 
       } catch (error){
@@ -496,7 +514,8 @@ export default function App() {
      const response = await axios.post(
             `${import.meta.env.VITE_API_URL}/ask_query`,
             {
-                question: text
+                question: text,
+                document_id : documentId
             }
         );
 

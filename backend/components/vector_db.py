@@ -1,5 +1,6 @@
 from components.weaviate_connection import client
 from weaviate.classes.config import Property, DataType
+from weaviate.classes.query import Filter
 
 COLLECTION_NAME = "Documents" 
 
@@ -50,11 +51,12 @@ def store_embeddings(chunks,embeddings,document_id, source):
 
     print(f"{len(chunks)} chunks stored successfully")
 
-def search_embeddings(query_embedding, limit=5):
+def search_embeddings(query_embedding,document_id,limit=5):
     collection = client.collections.get(COLLECTION_NAME)
 
     response = collection.query.near_vector(
         near_vector = query_embedding,
+        filters=Filter.by_property("document_id").equal(document_id),
         limit=limit,
         return_properties=[
             "text",
@@ -62,6 +64,5 @@ def search_embeddings(query_embedding, limit=5):
             "source",
             "chunk_id"
         ]
-
     )
     return response.objects

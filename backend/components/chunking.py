@@ -1,9 +1,10 @@
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
+
 def create_chunks(pages):
     splitter = RecursiveCharacterTextSplitter(
-        chunk_size = 1000,
-        chunk_overlap = 200
+        chunk_size=1000,
+        chunk_overlap=200
     )
 
     chunks = []
@@ -13,7 +14,8 @@ def create_chunks(pages):
 
         for chunk in page_chunks:
             chunks.append({
-                "page_number" : page["page_number"],
-                "text" : chunk
+                "page_number": page["page_number"],
+                "text": chunk
             })
-    return chunks        
+
+    return chunks
